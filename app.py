@@ -1,0 +1,150 @@
+"""The main application window. Owns the root folder and swaps between
+the address-list screen and the file-list screen."""
+
+import os
+import tkinter as tk
+from tkinter import filedialog, messagebox
+
+from config import load_config, save_config, update_config
+from address_screen import AddressListScreen
+from file_screen import FileListScreen
+from invoice_dialog import InvoiceDialog
+from invoice_utils import create_invoice
+from file_utils import open_file
+
+
+class AddressBrowserApp(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.title("Project Manager")
+        self.geometry("950x600")
+        self.minsize(750, 450)
+
+        self.root_folder = None
+        self.current_address_path = None
+        self.current_screen = None
+
+        cfg = load_config()
+        last_root = cfg.get("last_root")
+        if last_root and os.path.isdir(last_root):
+            self.root_folder = last_root
+
+        self._build_menu()
+        self.container = tk.Frame(self)
+        self.container.pack(fill="both", expand=True)
+
+        if self.root_folder:
+            self.show_address_list()
+        else:
+            self.after(100, self.choose_root_folder)
+
+    # ---------- setup ----------
+
+    def _build_menu(self):
+        menubar = tk.Menu(self)
+        file_menu = tk.Menu(menubar, tearoff=0)
+        file_menu.add_command(label="Change Root Folder...", command=self.choose_root_folder)
+        file_menu.add_command(label="Set Invoice Template...", command=self.choose_invoice_template)
+        file_menu.add_separator()
+        file_menu.add_command(label="Exit", command=self.quit)
+        menubar.add_cascade(label="File", menu=file_menu)
+        self.config(menu=menubar)
+
+    def choose_root_folder(self):
+        folder = filedialog.askdirectory(title="Select the folder that contains your address folders")
+        if folder:
+            self.root_folder = folder
+            update_config(last_root=folder)
+            self.show_address_list()
+        elif not self.root_folder:
+            # Nothing chosen and nothing set yet - let them try again or quit
+            if messagebox.askyesno("No folder selected", "Try selecting a folder again?"):
+                self.after(100, self.choose_root_folder)
+            else:
+                self.quit()
+
+    # ---------- invoice template ----------
+
+    def choose_invoice_template(self):
+        """Lets the user (re)pick the .xlsx file that new invoices get
+        duplicated from. Remembered in the config file afterward."""
+        path = filedialog.askopenfilename(
+            title="Select your invoice template (.xlsx)",
+            filetypes=[("Excel files", "*.xlsx"), ("All files", "*.*")],
+        )
+        if path:
+            update_config(invoice_template=path)
+            messagebox.showinfo("Invoice template set", f"New invoices will be copied from:\n{path}")
+
+    def get_invoice_template(self):
+        """Returns the saved template path, prompting the user to pick
+        one first if none is saved yet (or the saved one has moved)."""
+        cfg = load_config()
+        template = cfg.get("invoice_template")
+        if template and os.path.isfile(template):
+            return template
+
+        messagebox.showinfo(
+            "Select invoice template",
+            "Please choose the sample invoice (.xlsx) file to use as a template for new invoices.",
+        )
+        path = filedialog.askopenfilename(
+            title="Select your invoice template (.xlsx)",
+            filetypes=[("Excel files", "*.xlsx"), ("All files", "*.*")],
+        )
+        if path:
+            update_config(invoice_template=path)
+            return path
+        return None
+
+    # ---------- new invoice ----------
+
+    def new_invoice(self):
+        """Opens the Address/Contact popup, then creates and opens the
+        new invoice once the user submits it."""
+        template = self.get_invoice_template()
+        if not template:
+            return
+        InvoiceDialog(self, on_submit=lambda address, contact: self._make_invoice(template, address, contact))
+
+    def _make_invoice(self, template, address, contact):
+        try:
+            new_path = create_invoice(self.root_folder, template, address, contact)
+        except Exception as e:
+            messagebox.showerror("Couldn't create invoice", str(e))
+            return
+
+        open_file(new_path)
+
+        # Refresh the address list so the new/updated folder shows up
+        # right away, in case we're looking at it.
+        if isinstance(self.current_screen, AddressListScreen):
+            self.current_screen.reload_from_disk()
+
+    def _set_screen(self, screen):
+        if self.current_screen is not None:
+            self.current_screen.destroy()
+        self.current_screen = screen
+        self.current_screen.pack(fill="both", expand=True)
+
+    def show_address_list(self):
+        if not self.root_folder or not os.path.isdir(self.root_folder):
+            messagebox.showwarning("No folder", "Please select a valid root folder.")
+            self.choose_root_folder()
+            return
+        screen = AddressListScreen(
+            self.container,
+            root_folder=self.root_folder,
+            on_select_address=self.show_file_list,
+            on_change_folder=self.choose_root_folder,
+        )
+        self._set_screen(screen)
+
+    def show_file_list(self, address_path):
+        self.current_address_path = address_path
+        screen = FileListScreen(
+            self.container,
+            address_path=address_path,
+            on_back=self.show_address_list,
+        )
+        self._set_screen(screen)
