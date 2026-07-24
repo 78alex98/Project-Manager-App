@@ -6,7 +6,7 @@ import datetime
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-from file_utils import open_file, open_folder, get_file_type, get_contact_name, bit_conversion
+from file_utils import open_file, open_folder, get_file_type, get_contact_name, get_description, human_size
 
 
 class FileListScreen(ttk.Frame):
@@ -40,7 +40,7 @@ class FileListScreen(ttk.Frame):
 
         search_frame = ttk.Frame(self, padding=(10, 0, 10, 10))
         search_frame.pack(fill="x")
-        ttk.Label(search_frame, text="Search files or contacts:").pack(side="left")
+        ttk.Label(search_frame, text="Search files, contacts, or work type:").pack(side="left")
         self.search_var = tk.StringVar()
         self.search_var.trace_add("write", lambda *args: self.refresh())
         search_entry = ttk.Entry(search_frame, textvariable=self.search_var)
@@ -56,18 +56,20 @@ class FileListScreen(ttk.Frame):
         tree_frame = ttk.Frame(self, padding=(10, 0, 10, 10))
         tree_frame.pack(fill="both", expand=True)
 
-        columns = ("name", "contact", "type", "size", "modified")
+        columns = ("name", "contact", "description", "type", "size", "modified")
         self.tree = ttk.Treeview(tree_frame, columns=columns, show="headings", selectmode="browse")
         self.tree.heading("name", text="File Name", command=lambda: self._sort("name"))
         self.tree.heading("contact", text="Contact", command=lambda: self._sort("contact"))
+        self.tree.heading("description", text="Work Type", command=lambda: self._sort("description"))
         self.tree.heading("type", text="Type", command=lambda: self._sort("type"))
         self.tree.heading("size", text="Size", command=lambda: self._sort("size"))
         self.tree.heading("modified", text="Modified", command=lambda: self._sort("modified"))
-        self.tree.column("name", width=320, anchor="w")
-        self.tree.column("contact", width=180, anchor="w")
-        self.tree.column("type", width=110, anchor="center")
+        self.tree.column("name", width=260, anchor="w")
+        self.tree.column("contact", width=150, anchor="w")
+        self.tree.column("description", width=160, anchor="w")
+        self.tree.column("type", width=100, anchor="center")
         self.tree.column("size", width=90, anchor="e")
-        self.tree.column("modified", width=150, anchor="center")
+        self.tree.column("modified", width=140, anchor="center")
 
         vsb = ttk.Scrollbar(tree_frame, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=vsb.set)
@@ -99,6 +101,7 @@ class FileListScreen(ttk.Frame):
                         "name": entry.name,
                         "path": entry.path,
                         "contact": get_contact_name(entry.name),
+                        "description": get_description(entry.name),
                         "type": get_file_type(entry.name),
                         "size": stat.st_size,
                         "modified": stat.st_mtime,
@@ -121,13 +124,15 @@ class FileListScreen(ttk.Frame):
             self.tree.delete(row)
         shown = 0
         for f in self._all_files:
-            if query and query not in f["name"].lower() and query not in f["contact"].lower():
+            if query and query not in f["name"].lower() and query not in f["contact"].lower() \
+                    and query not in f["description"].lower():
                 continue
             if type_filter != "All" and f["type"] != type_filter:
                 continue
             mod_str = datetime.datetime.fromtimestamp(f["modified"]).strftime("%Y-%m-%d %H:%M")
             self.tree.insert("", "end", iid=f["path"],
-                              values=(f["name"], f["contact"], f["type"], bit_conversion(f["size"]), mod_str))
+                              values=(f["name"], f["contact"], f["description"], f["type"],
+                                      human_size(f["size"]), mod_str))
             shown += 1
         self.count_label.config(text=f"Showing {shown} of {len(self._all_files)} files")
 
@@ -136,6 +141,7 @@ class FileListScreen(ttk.Frame):
         key_map = {
             "name": lambda x: x["name"].lower(),
             "contact": lambda x: x["contact"].lower(),
+            "description": lambda x: x["description"].lower(),
             "type": lambda x: x["type"],
             "size": lambda x: x["size"],
             "modified": lambda x: x["modified"],

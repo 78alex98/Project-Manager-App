@@ -8,6 +8,7 @@ from tkinter import filedialog, messagebox
 from config import load_config, save_config, update_config
 from address_screen import AddressListScreen
 from file_screen import FileListScreen
+from settings_screen import SettingsScreen
 from invoice_dialog import InvoiceDialog
 from invoice_utils import create_invoice
 from file_utils import open_file
@@ -43,8 +44,7 @@ class AddressBrowserApp(tk.Tk):
     def _build_menu(self):
         menubar = tk.Menu(self)
         file_menu = tk.Menu(menubar, tearoff=0)
-        file_menu.add_command(label="Change Root Folder...", command=self.choose_root_folder)
-        file_menu.add_command(label="Set Invoice Template...", command=self.choose_invoice_template)
+        file_menu.add_command(label="Settings...", command=self.show_settings)
         file_menu.add_separator()
         file_menu.add_command(label="Exit", command=self.quit)
         menubar.add_cascade(label="File", menu=file_menu)
@@ -100,16 +100,21 @@ class AddressBrowserApp(tk.Tk):
     # ---------- new invoice ----------
 
     def new_invoice(self):
-        """Opens the Address/Contact popup, then creates and opens the
-        new invoice once the user submits it."""
+        """Opens the Address/Contact/Work Type popup, then creates and
+        opens the new invoice once the user submits it."""
         template = self.get_invoice_template()
         if not template:
             return
-        InvoiceDialog(self, on_submit=lambda address, contact: self._make_invoice(template, address, contact))
+        InvoiceDialog(
+            self,
+            on_submit=lambda address, contact, description: self._make_invoice(
+                template, address, contact, description
+            ),
+        )
 
-    def _make_invoice(self, template, address, contact):
+    def _make_invoice(self, template, address, contact, description):
         try:
-            new_path = create_invoice(self.root_folder, template, address, contact)
+            new_path = create_invoice(self.root_folder, template, address, contact, description)
         except Exception as e:
             messagebox.showerror("Couldn't create invoice", str(e))
             return
@@ -136,7 +141,8 @@ class AddressBrowserApp(tk.Tk):
             self.container,
             root_folder=self.root_folder,
             on_select_address=self.show_file_list,
-            on_change_folder=self.choose_root_folder,
+            on_open_settings=self.show_settings,
+            on_new_invoice=self.new_invoice,
         )
         self._set_screen(screen)
 
@@ -148,3 +154,20 @@ class AddressBrowserApp(tk.Tk):
             on_back=self.show_address_list,
         )
         self._set_screen(screen)
+
+    def show_settings(self):
+        cfg = load_config()
+        screen = SettingsScreen(
+            self.container,
+            root_folder=self.root_folder,
+            invoice_template=cfg.get("invoice_template"),
+            on_back=self.show_address_list,
+            on_change_root=self.choose_root_folder,
+            on_change_template=self._settings_change_template,
+        )
+        self._set_screen(screen)
+
+    def _settings_change_template(self):
+        self.choose_invoice_template()
+        # Re-render the settings screen so the updated path shows right away.
+        self.show_settings()

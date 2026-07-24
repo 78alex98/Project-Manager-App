@@ -15,15 +15,18 @@ class AddressListScreen(ttk.Frame):
         root_folder: path containing all the address folders.
         on_select_address: callback(address_path) - called when the user
             opens an address (double-click, Enter, or the Open button).
-        on_change_folder: callback() - called when the user wants to pick
-            a different root folder.
+        on_open_settings: callback() - called when the user wants to
+            open the Settings page.
+        on_new_invoice: callback() - called when the user clicks
+            "New Invoice".
     """
 
-    def __init__(self, parent, root_folder, on_select_address, on_change_folder):
+    def __init__(self, parent, root_folder, on_select_address, on_open_settings, on_new_invoice):
         super().__init__(parent)
         self.root_folder = root_folder
         self.on_select_address = on_select_address
-        self.on_change_folder = on_change_folder
+        self.on_open_settings = on_open_settings
+        self.on_new_invoice = on_new_invoice
 
         self._all_addresses = []
         self._sort_reverse = {}
@@ -38,7 +41,7 @@ class AddressListScreen(ttk.Frame):
         top.pack(fill="x")
         ttk.Label(top, text="Addresses", font=("Segoe UI", 14, "bold")).pack(side="left")
         ttk.Label(top, text=f"   Root: {self.root_folder}", foreground="#666666").pack(side="left")
-        ttk.Button(top, text="Change Folder...", command=self.on_change_folder).pack(side="right")
+        ttk.Button(top, text="Settings", command=self.on_open_settings).pack(side="right")
 
         search_frame = ttk.Frame(self, padding=10)
         search_frame.pack(fill="x")
@@ -73,6 +76,7 @@ class AddressListScreen(ttk.Frame):
         bottom.pack(fill="x")
         ttk.Button(bottom, text="Open Selected", command=self._open_selected).pack(side="left")
         ttk.Button(bottom, text="Refresh", command=self.reload_from_disk).pack(side="left", padx=5)
+        ttk.Button(bottom, text="New Invoice", command=self.on_new_invoice).pack(side="left", padx=5)
         self.count_label = ttk.Label(bottom, text="")
         self.count_label.pack(side="right")
 

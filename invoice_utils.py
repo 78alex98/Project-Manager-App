@@ -29,11 +29,14 @@ def unique_path(path):
         n += 1
 
 
-def create_invoice(root_folder, template_path, address, contact):
+def create_invoice(root_folder, template_path, address, contact, description):
     """
     Creates the address folder inside root_folder if it doesn't already
-    exist, copies template_path into it as 'Address - Contact.xlsx' (or
-    just 'Address.xlsx' if contact is left blank), and returns the new
+    exist, copies template_path into it as
+    'Address - Contact - Description.xlsx' (blank Contact/Description
+    are saved as the literal text 'N-A' so every invoice keeps the same
+    three-part shape, and so the name never contains a '/' - which
+    would otherwise be read as a folder separator), and returns the new
     file's full path. Raises ValueError/FileNotFoundError on bad input.
     """
     address_clean = sanitize_name_part(address)
@@ -42,13 +45,11 @@ def create_invoice(root_folder, template_path, address, contact):
     if not os.path.isfile(template_path):
         raise FileNotFoundError(f"Invoice template not found:\n{template_path}")
 
-    contact_clean = sanitize_name_part(contact)
+    contact_clean = sanitize_name_part(contact) or "N-A"
+    description_clean = sanitize_name_part(description) or "N-A"
     ext = os.path.splitext(template_path)[1] or ".xlsx"
 
-    if contact_clean:
-        filename = f"{address_clean} - {contact_clean}{ext}"
-    else:
-        filename = f"{address_clean}{ext}"
+    filename = f"{address_clean} - {contact_clean} - {description_clean}{ext}"
 
     folder_path = os.path.join(root_folder, address_clean)
     os.makedirs(folder_path, exist_ok=True)
