@@ -13,8 +13,11 @@ The app is split into a few small files so each piece is easy to follow:
 - **`config.py`** - saves your last-used root folder and invoice template (as `address_browser_config.json`, right next to these files).
 - **`invoice_utils.py`** - creates a new invoice file from your template, named and filed correctly.
 - **`invoice_dialog.py`** - the small popup that asks for the Address, Contact, and Work Type for a new invoice.
+- **`rename_utils.py`** - renames/re-files an existing file into the naming convention, moving it to a different address folder if needed. Also used for organizing newly-imported documents.
+- **`rename_dialog.py`** - the small popup (prefilled with the file's current info) used to rename a file.
+- **`import_dialog.py`** - the small popup shown for each imported document whose name doesn't already match the convention.
 
-All nine files need to stay together in the same folder for the app to run.
+All twelve files need to stay together in the same folder for the app to run.
 
 ## What it does
 - **Home screen (address list):** every address (subfolder) inside your root folder, with a live search box, a "# Files" column, and a "Contacts" column showing every contact found in that folder.
@@ -40,6 +43,25 @@ On the home screen (address list), the **New Invoice** button:
 3. Creates the address folder if it doesn't already exist, copies your template into it named `Address - Contact - Description.xlsx`.
 4. If a file with that exact name already exists, it adds `(2)`, `(3)`, etc. instead of overwriting anything.
 5. Opens the new file right away, and refreshes the address list so the new folder/file shows up.
+
+## Add Documents button
+On the home screen (address list), the **Add Documents** button lets you import files from anywhere on your computer (Downloads, Desktop, a scanner's output folder, etc.):
+1. Pick one or more files in the file picker.
+2. Each file's name is checked against the `Address - Contact - Description` pattern:
+   - **Already matches?** It's filed straight into the right address folder (creating it if needed) - no popup, no interruption.
+   - **Doesn't match** (wrong number of parts, or a blank Address/Contact/Description)? A popup shows up with a best-effort guess prefilled from whatever the name did contain, so you can fix it up and click **Organize File** - or click **Skip This File** to leave it untouched.
+3. Files are processed one at a time, so with several mismatched names you'll see a popup for each one in turn.
+4. When everything's done, you get a summary of how many were organized, skipped, or hit an error, and the address list refreshes to show the results.
+
+## Delete button
+On the file-list screen, select a file and click **Delete**. You'll get a confirmation popup showing the exact file name before anything happens - click Yes to permanently delete it, or No/close the popup to back out. There's no undo, so the confirmation step is there on purpose.
+
+## Rename button
+On the file-list screen (inside an address), select a file and click **Rename** to:
+1. See its current file name and edit its **Address**, **Contact Name**, and **Work Type** in a popup prefilled with its current values.
+2. Blank fields are saved as `N-A`.
+3. If you change the **Address** to something different from the folder it's currently in, the file is moved into that address's folder (creating it if it doesn't exist yet) - you'll get a popup confirming where it went, since it'll disappear from the list you're currently looking at.
+4. If another file already has the exact resulting name, `(2)`, `(3)`, etc. is added instead of overwriting anything.
 
 ## Settings page
 Click **Settings** on the home screen (or **File > Settings...** in the menu) to:

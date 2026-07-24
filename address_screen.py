@@ -19,14 +19,17 @@ class AddressListScreen(ttk.Frame):
             open the Settings page.
         on_new_invoice: callback() - called when the user clicks
             "New Invoice".
+        on_add_documents: callback() - called when the user clicks
+            "Add Documents".
     """
 
-    def __init__(self, parent, root_folder, on_select_address, on_open_settings, on_new_invoice):
+    def __init__(self, parent, root_folder, on_select_address, on_open_settings, on_new_invoice, on_add_documents):
         super().__init__(parent)
         self.root_folder = root_folder
         self.on_select_address = on_select_address
         self.on_open_settings = on_open_settings
         self.on_new_invoice = on_new_invoice
+        self.on_add_documents = on_add_documents
 
         self._all_addresses = []
         self._sort_reverse = {}
@@ -77,6 +80,7 @@ class AddressListScreen(ttk.Frame):
         ttk.Button(bottom, text="Open Selected", command=self._open_selected).pack(side="left")
         ttk.Button(bottom, text="Refresh", command=self.reload_from_disk).pack(side="left", padx=5)
         ttk.Button(bottom, text="New Invoice", command=self.on_new_invoice).pack(side="left", padx=5)
+        ttk.Button(bottom, text="Add Documents", command=self.on_add_documents).pack(side="left", padx=5)
         self.count_label = ttk.Label(bottom, text="")
         self.count_label.pack(side="right")
 

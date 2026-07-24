@@ -71,6 +71,36 @@ def parse_name_parts(filename):
     return contact, description
 
 
+def analyze_filename(filename):
+    """
+    Checks whether `filename` already matches the full
+    'Address - Contact - Description.ext' convention - used when
+    importing a document that isn't filed under any address yet, so
+    (unlike parse_name_parts) the Address has to be read from the name
+    too.
+
+    Returns a dict with a best-effort parse either way:
+        {"is_proper": bool, "address": str, "contact": str, "description": str}
+    A name only counts as 'proper' if all three segments are present
+    and non-blank.
+    """
+    stem = Path(filename).stem
+    parts = [p.strip() for p in stem.split(" - ")]
+
+    address = parts[0] if len(parts) >= 1 else ""
+    contact = parts[1] if len(parts) >= 2 else ""
+    description = " - ".join(parts[2:]).strip() if len(parts) >= 3 else ""
+
+    is_proper = len(parts) >= 3 and bool(address) and bool(contact) and bool(description)
+
+    return {
+        "is_proper": is_proper,
+        "address": address,
+        "contact": contact,
+        "description": description,
+    }
+
+
 def human_size(num_bytes):
     """e.g. 205312 -> '200.5 KB'"""
     size = float(num_bytes)

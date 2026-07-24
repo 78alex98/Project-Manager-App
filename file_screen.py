@@ -7,19 +7,24 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 from file_utils import open_file, open_folder, get_file_type, get_contact_name, get_description, human_size
+from rename_dialog import RenameDialog
+from rename_utils import rename_file
 
 
 class FileListScreen(ttk.Frame):
     """
     Args:
         parent: the tkinter container to place this screen in.
+        root_folder: the folder that contains all address folders (needed
+            in case a rename moves this file into a different address).
         address_path: the folder whose files should be listed.
         on_back: callback() - called when the user wants to return to
             the address list.
     """
 
-    def __init__(self, parent, address_path, on_back):
+    def __init__(self, parent, root_folder, address_path, on_back):
         super().__init__(parent)
+        self.root_folder = root_folder
         self.address_path = address_path
         self.on_back = on_back
 
@@ -82,6 +87,8 @@ class FileListScreen(ttk.Frame):
         bottom = ttk.Frame(self, padding=10)
         bottom.pack(fill="x")
         ttk.Button(bottom, text="Open Selected File", command=self._open_selected).pack(side="left")
+        ttk.Button(bottom, text="Rename", command=self._rename_selected).pack(side="left", padx=5)
+        ttk.Button(bottom, text="Delete", command=self._delete_selected).pack(side="left", padx=5)
         ttk.Button(bottom, text="Open Containing Folder", command=self._open_this_folder).pack(side="left", padx=5)
         ttk.Button(bottom, text="Refresh", command=self.reload_from_disk).pack(side="left", padx=5)
         self.count_label = ttk.Label(bottom, text="")
@@ -158,3 +165,66 @@ class FileListScreen(ttk.Frame):
 
     def _open_this_folder(self):
         open_folder(self.address_path)
+
+    def _rename_selected(self):
+        sel = self.tree.selection()
+        if not sel:
+            return
+        old_path = sel[0]
+        filename = os.path.basename(old_path)
+
+        current_address = os.path.basename(self.address_path)
+        current_contact = get_contact_name(filename)
+        current_description = get_description(filename)
+
+        RenameDialog(
+            self,
+            current_path=old_path,
+            current_address=current_address,
+            current_contact=current_contact,
+            current_description=current_description,
+            on_submit=lambda address, contact, description: self._perform_rename(
+                old_path, address, contact, description
+            ),
+        )
+
+    def _perform_rename(self, old_path, address, contact, description):
+        try:
+            new_path = rename_file(self.root_folder, old_path, address, contact, description)
+        except Exception as e:
+            messagebox.showerror("Couldn't rename file", str(e))
+            return
+
+        if os.path.dirname(new_path) != self.address_path:
+            # The file moved to a different address folder - it won't
+            # show up in this list anymore, so let the user know where
+            # it went.
+            messagebox.showinfo(
+                "File moved",
+                f"Renamed and moved to:\n{new_path}",
+            )
+
+        self.reload_from_disk()
+
+    def _delete_selected(self):
+        sel = self.tree.selection()
+        if not sel:
+            return
+        path = sel[0]
+        filename = os.path.basename(path)
+
+        confirmed = messagebox.askyesno(
+            "Delete file?",
+            f"Are you sure you want to delete this file?\n\n{filename}\n\nThis cannot be undone.",
+            icon="warning",
+        )
+        if not confirmed:
+            return
+
+        try:
+            os.remove(path)
+        except Exception as e:
+            messagebox.showerror("Couldn't delete file", str(e))
+            return
+
+        self.reload_from_disk()

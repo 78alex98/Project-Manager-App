@@ -11,7 +11,9 @@ from file_screen import FileListScreen
 from settings_screen import SettingsScreen
 from invoice_dialog import InvoiceDialog
 from invoice_utils import create_invoice
-from file_utils import open_file
+from import_dialog import ImportDialog
+from rename_utils import file_into_address
+from file_utils import open_file, analyze_filename
 
 
 class AddressBrowserApp(tk.Tk):
@@ -126,6 +128,74 @@ class AddressBrowserApp(tk.Tk):
         if isinstance(self.current_screen, AddressListScreen):
             self.current_screen.reload_from_disk()
 
+    # ---------- add documents ----------
+
+    def add_documents(self):
+        """Lets the user pick one or more files from anywhere on disk.
+        Each one is checked against the 'Address - Contact -
+        Description' naming convention: if it already matches, it's
+        filed straight into the right address folder; if not, a popup
+        asks for the missing/incorrect info before filing it."""
+        paths = filedialog.askopenfilenames(title="Select documents to add")
+        if not paths:
+            return
+        self._import_queue = list(paths)
+        self._import_stats = {"organized": 0, "skipped": 0, "errors": 0}
+        self._process_next_import()
+
+    def _process_next_import(self):
+        if not self._import_queue:
+            self._finish_import()
+            return
+
+        path = self._import_queue.pop(0)
+        filename = os.path.basename(path)
+        info = analyze_filename(filename)
+
+        if info["is_proper"]:
+            self._file_document(path, info["address"], info["contact"], info["description"])
+            self._process_next_import()
+        else:
+            ImportDialog(
+                self,
+                current_path=path,
+                guess_address=info["address"],
+                guess_contact=info["contact"],
+                guess_description=info["description"],
+                on_submit=lambda address, contact, description: self._handle_import_submit(
+                    path, address, contact, description
+                ),
+                on_skip=self._handle_import_skip,
+            )
+
+    def _file_document(self, path, address, contact, description):
+        try:
+            file_into_address(self.root_folder, path, address, contact, description)
+            self._import_stats["organized"] += 1
+        except Exception as e:
+            self._import_stats["errors"] += 1
+            messagebox.showerror("Couldn't organize file", f"{os.path.basename(path)}:\n{e}")
+
+    def _handle_import_submit(self, path, address, contact, description):
+        self._file_document(path, address, contact, description)
+        self._process_next_import()
+
+    def _handle_import_skip(self):
+        self._import_stats["skipped"] += 1
+        self._process_next_import()
+
+    def _finish_import(self):
+        if isinstance(self.current_screen, AddressListScreen):
+            self.current_screen.reload_from_disk()
+
+        stats = self._import_stats
+        lines = [f"Organized: {stats['organized']}"]
+        if stats["skipped"]:
+            lines.append(f"Skipped: {stats['skipped']}")
+        if stats["errors"]:
+            lines.append(f"Errors: {stats['errors']}")
+        messagebox.showinfo("Add Documents", "\n".join(lines))
+
     def _set_screen(self, screen):
         if self.current_screen is not None:
             self.current_screen.destroy()
@@ -143,6 +213,7 @@ class AddressBrowserApp(tk.Tk):
             on_select_address=self.show_file_list,
             on_open_settings=self.show_settings,
             on_new_invoice=self.new_invoice,
+            on_add_documents=self.add_documents,
         )
         self._set_screen(screen)
 
@@ -150,6 +221,7 @@ class AddressBrowserApp(tk.Tk):
         self.current_address_path = address_path
         screen = FileListScreen(
             self.container,
+            root_folder=self.root_folder,
             address_path=address_path,
             on_back=self.show_address_list,
         )
