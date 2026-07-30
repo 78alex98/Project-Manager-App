@@ -1,5 +1,8 @@
-"""Helpers for creating a new invoice file from a template, filed under
-the right 'Address - Contact.xlsx' name inside the right address folder."""
+"""
+Helper Functions for creating a new invoice file from a template, 
+filed under the right 'Address - Contact.xlsx' name inside the 
+right address folder.
+"""
 
 import os
 import re
@@ -7,17 +10,21 @@ import shutil
 
 _INVALID_CHARS = re.compile(r'[<>:"/\\|?*]')
 
-
+"""
+Strips the characters that aren't safe in file/folder names on
+Windows or Mac, and collapse extra whitespace
+"""
 def sanitize_name_part(text):
-    """Strip characters that aren't safe in file/folder names on
-    Windows or Mac, and collapse extra whitespace."""
     cleaned = _INVALID_CHARS.sub("", text).strip()
     return re.sub(r"\s+", " ", cleaned)
 
 
+"""
+If `path` already exists, append ' (2)', ' (3)' , etc. until a
+free filename is found, and ensures a new invoice 
+never overwrites one
+"""
 def unique_path(path):
-    """If `path` already exists, append ' (2)', ' (3)', etc. until a
-    free filename is found, so a new invoice never overwrites one."""
     if not os.path.exists(path):
         return path
     base, ext = os.path.splitext(path)
@@ -29,16 +36,19 @@ def unique_path(path):
         n += 1
 
 
+"""
+Creates the address folder inside root_folder if it doesn't already
+exist, copies template_path into it as
+
+'Address - Contact - Description.xlsx' (blank Contact/Description
+are saved as the literal text 'N-A' so every invoice keeps the same
+three-part shape, and so the name never contains a '/' - which
+would otherwise be read as a folder separator), and returns the new
+file's full path.
+
+Raises ValueError/FileNotFoundError on bad input.
+"""
 def create_invoice(root_folder, template_path, address, contact, description):
-    """
-    Creates the address folder inside root_folder if it doesn't already
-    exist, copies template_path into it as
-    'Address - Contact - Description.xlsx' (blank Contact/Description
-    are saved as the literal text 'N-A' so every invoice keeps the same
-    three-part shape, and so the name never contains a '/' - which
-    would otherwise be read as a folder separator), and returns the new
-    file's full path. Raises ValueError/FileNotFoundError on bad input.
-    """
     address_clean = sanitize_name_part(address)
     if not address_clean:
         raise ValueError("Address cannot be empty.")

@@ -9,6 +9,7 @@ from tkinter import ttk, messagebox
 from file_utils import open_file, open_folder, get_file_type, get_contact_name, get_description, human_size
 from rename_dialog import RenameDialog
 from rename_utils import rename_file
+from ui_utils import danger_button
 
 
 class FileListScreen(ttk.Frame):
@@ -88,7 +89,7 @@ class FileListScreen(ttk.Frame):
         bottom.pack(fill="x")
         ttk.Button(bottom, text="Open Selected File", command=self._open_selected).pack(side="left")
         ttk.Button(bottom, text="Rename", command=self._rename_selected).pack(side="left", padx=5)
-        ttk.Button(bottom, text="Delete", command=self._delete_selected).pack(side="left", padx=5)
+        danger_button(bottom, "Delete", self._delete_selected).pack(side="left", padx=5)
         ttk.Button(bottom, text="Open Containing Folder", command=self._open_this_folder).pack(side="left", padx=5)
         ttk.Button(bottom, text="Refresh", command=self.reload_from_disk).pack(side="left", padx=5)
         self.count_label = ttk.Label(bottom, text="")

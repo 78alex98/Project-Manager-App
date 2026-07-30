@@ -13,11 +13,14 @@ The app is split into a few small files so each piece is easy to follow:
 - **`config.py`** - saves your last-used root folder and invoice template (as `address_browser_config.json`, right next to these files).
 - **`invoice_utils.py`** - creates a new invoice file from your template, named and filed correctly.
 - **`invoice_dialog.py`** - the small popup that asks for the Address, Contact, and Work Type for a new invoice.
-- **`rename_utils.py`** - renames/re-files an existing file into the naming convention, moving it to a different address folder if needed. Also used for organizing newly-imported documents.
+- **`rename_utils.py`** - renames/re-files an existing file into the naming convention, moving it to a different address folder if needed. Also used for organizing newly-imported documents and for renaming files when an address is renamed.
 - **`rename_dialog.py`** - the small popup (prefilled with the file's current info) used to rename a file.
 - **`import_dialog.py`** - the small popup shown for each imported document whose name doesn't already match the convention.
+- **`address_utils.py`** - renames an address folder (renaming every file inside to match) or deletes it entirely.
+- **`address_rename_dialog.py`** - the small popup used to rename an address.
+- **`ui_utils.py`** - a shared red "danger button" style used for the Delete buttons.
 
-All twelve files need to stay together in the same folder for the app to run.
+All fifteen files need to stay together in the same folder for the app to run.
 
 ## What it does
 - **Home screen (address list):** every address (subfolder) inside your root folder, with a live search box, a "# Files" column, and a "Contacts" column showing every contact found in that folder.
@@ -39,10 +42,12 @@ Address - Contact - Description.Extension
 ## New Invoice button
 On the home screen (address list), the **New Invoice** button:
 1. The first time you use it, asks you to pick your sample invoice `.xlsx` file to use as a template (also changeable anytime from the **Settings** page).
-2. Pops up a small window asking for the **Address**, **Contact Name**, and **Work Type** (any can be left blank - saved as `N-A`).
+2. Pops up a small window asking for the **Address**, **Contact Name**, and **Work Type** (any can be left blank - saved as `N-A`), with two ways to finish:
+   - **Create** - files the invoice away without opening it.
+   - **Create and Open** - files it away and immediately opens it for editing.
 3. Creates the address folder if it doesn't already exist, copies your template into it named `Address - Contact - Description.xlsx`.
 4. If a file with that exact name already exists, it adds `(2)`, `(3)`, etc. instead of overwriting anything.
-5. Opens the new file right away, and refreshes the address list so the new folder/file shows up.
+5. Either way, the address list refreshes so the new folder/file shows up right away.
 
 ## Add Documents button
 On the home screen (address list), the **Add Documents** button lets you import files from anywhere on your computer (Downloads, Desktop, a scanner's output folder, etc.):
@@ -53,8 +58,20 @@ On the home screen (address list), the **Add Documents** button lets you import 
 3. Files are processed one at a time, so with several mismatched names you'll see a popup for each one in turn.
 4. When everything's done, you get a summary of how many were organized, skipped, or hit an error, and the address list refreshes to show the results.
 
+## Address list: type filter
+On the home screen, the **File Type** dropdown next to the search box filters which addresses are shown and changes what the **# Files** column counts:
+- **All** (default) - every address is shown, with its total file count.
+- **A specific type** (e.g. `PDF File`) - only addresses that contain at least one file of that type are shown, and the count column shows just how many files of that type are in each one.
+
+## Address list: Rename Address / Delete Address
+Select an address and use these buttons:
+- **Rename Address** - pops up a small window prefilled with the current name. Renaming updates the folder *and* renames every file inside it so its Address portion matches (Contact and Work Type are left untouched). If a different address already has the new name, you'll get an error instead of anything being overwritten.
+- **Delete Address** *(red)* - asks you to confirm first, showing the address name and how many files are inside, since this permanently deletes the folder and everything in it.
+
 ## Delete button
-On the file-list screen, select a file and click **Delete**. You'll get a confirmation popup showing the exact file name before anything happens - click Yes to permanently delete it, or No/close the popup to back out. There's no undo, so the confirmation step is there on purpose.
+On the file-list screen, select a file and click **Delete** *(red)*. You'll get a confirmation popup showing the exact file name before anything happens - click Yes to permanently delete it, or No/close the popup to back out. There's no undo, so the confirmation step is there on purpose.
+
+Both Delete buttons in the app (files and addresses) are colored red so the destructive action stands out from the rest.
 
 ## Rename button
 On the file-list screen (inside an address), select a file and click **Rename** to:
